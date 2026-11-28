@@ -36,22 +36,19 @@ test "packet backend write acceptance survives optional telemetry failure and bo
 test "generated appendable nested and mutable fixtures use XTypes 1.3 headers" {
     const rt = @import("zidl_cdr");
     const F = @import("encoding_fixture");
-    var bytes: std.ArrayList(u8) = .empty;
-    defer bytes.deinit(testing.allocator);
-    var w = rt.CdrWriter(.xcdr2).init(&bytes, testing.allocator);
+    var storage: [64]u8 = undefined;
+    var w = rt.RuntimeWriter.initFixed(&storage, .xcdr2, .little);
     try w.writeEncapHeaderDelimited();
     try F.DelimitedProbe.serialize(&w, .{ .value = 42 });
-    try testing.expectEqualSlices(u8, &.{ 0, 9, 0, 0, 4, 0, 0, 0, 42, 0, 0, 0 }, bytes.items);
-    bytes.clearRetainingCapacity();
-    w = rt.CdrWriter(.xcdr2).init(&bytes, testing.allocator);
+    try testing.expectEqualSlices(u8, &.{ 0, 9, 0, 0, 4, 0, 0, 0, 42, 0, 0, 0 }, w.bytes());
+    w = rt.RuntimeWriter.initFixed(&storage, .xcdr2, .little);
     try w.writeEncapHeader();
     try F.NestedProbe.serialize(&w, .{ .tag = 1, .nested = .{ .value = 42 }, .serial = 0x0102030405060708 });
-    try testing.expectEqualSlices(u8, &.{ 0, 7, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0, 42, 0, 0, 0, 8, 7, 6, 5, 4, 3, 2, 1 }, bytes.items);
-    bytes.clearRetainingCapacity();
-    w = rt.CdrWriter(.xcdr2).init(&bytes, testing.allocator);
+    try testing.expectEqualSlices(u8, &.{ 0, 7, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0, 42, 0, 0, 0, 8, 7, 6, 5, 4, 3, 2, 1 }, w.bytes());
+    w = rt.RuntimeWriter.initFixed(&storage, .xcdr2, .little);
     try w.writeEncapHeaderMutable();
     try F.MutableProbe.serialize(&w, .{ .value = 42 });
-    try testing.expectEqualSlices(u8, &.{ 0, 11, 0, 0, 8, 0, 0, 0, 0, 0, 0, 32, 42, 0, 0, 0 }, bytes.items);
+    try testing.expectEqualSlices(u8, &.{ 0, 11, 0, 0, 8, 0, 0, 0, 0, 0, 0, 32, 42, 0, 0, 0 }, w.bytes());
 }
 
 test "appendable wire sample reaches generated decoder through the packet adapter" {

@@ -34,12 +34,11 @@ fn path(s: *root.udp.ClientSessions, peer: std.Io.net.IpAddress, sid: u8, domain
 fn write(s: *root.udp.ClientSessions, peer: std.Io.net.IpAddress, sid: u8, counter: u32, board: []const u8) !X.StatusValue {
     const rt = @import("zidl_cdr");
     const T = @import("counter_types").CounterStatus;
-    var bytes: std.ArrayList(u8) = .empty;
-    defer bytes.deinit(testing.allocator);
-    var w = rt.CdrWriter(.xcdr2).init(&bytes, testing.allocator);
+    var storage: [256]u8 = undefined;
+    var w = rt.RuntimeWriter.initFixed(&storage, .xcdr2, .little);
     try T.serialize(&w, .{ .counter = counter, .board = try rt.BoundedArray(u8, 16).fromSlice(board), .payload = try rt.BoundedArray(u8, 8).fromSlice(&.{ 1, 2, 3 }) });
     var req: [256]u8 = undefined;
-    const n = try (X.WriteData{ .session_id = sid, .sequence_nr = 5, .request_id = .{ 0, 5 }, .object_id = .{ 0, 0x15 }, .serialized_data = bytes.items }).encodeMessage(&req);
+    const n = try (X.WriteData{ .session_id = sid, .sequence_nr = 5, .request_id = .{ 0, 5 }, .object_id = .{ 0, 0x15 }, .serialized_data = w.bytes() }).encodeMessage(&req);
     return exchange(s, peer, req[0..n]);
 }
 

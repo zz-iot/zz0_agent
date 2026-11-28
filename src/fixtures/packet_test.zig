@@ -364,15 +364,9 @@ test "agent accepts many WRITE_DATA samples without resource exhaustion" {
 }
 
 fn encodeCounterStatusForTest(out: []u8, sample: counter_types.CounterStatus) ![]const u8 {
-    const allocator = std.testing.allocator;
-    var bytes = std.ArrayListUnmanaged(u8).empty;
-    defer bytes.deinit(allocator);
-
-    var writer = zidl_cdr.CdrWriter(.xcdr2).init(&bytes, allocator);
+    var writer = zidl_cdr.RuntimeWriter.initFixed(out, .xcdr2, .little);
     try counter_types.CounterStatus.serialize(&writer, sample);
-    if (bytes.items.len > out.len) return error.BufferTooSmall;
-    @memcpy(out[0..bytes.items.len], bytes.items);
-    return out[0..bytes.items.len];
+    return writer.bytes();
 }
 
 test "CREATE prefix derives resource identity while STATUS preserves correlation bytes" {

@@ -36,11 +36,9 @@ fn createTestPath(sessions: *ClientSessions, peer: net.IpAddress) !void {
 fn writeTestSample(sessions: *ClientSessions, peer: net.IpAddress, board: []const u8, counter: u32) !root.xrce.StatusValue {
     const rt = @import("zidl_cdr");
     const Sample = @import("counter_types").CounterStatus;
+    // The wire sample has bounded fields, so a fixed buffer holds it.
     var storage: [256]u8 = undefined;
-    var arena = std.heap.FixedBufferAllocator.init(&storage);
-    // The wire sample has bounded fields; the arena is only the writer buffer.
-    var bytes = std.ArrayListUnmanaged(u8).empty;
-    var writer = rt.CdrWriter(.xcdr2).init(&bytes, arena.allocator());
+    var writer = rt.RuntimeWriter.initFixed(&storage, .xcdr2, .little);
     try Sample.serialize(&writer, .{
         .counter = counter,
         .board = try rt.BoundedArray(u8, 16).fromSlice(board),
@@ -52,7 +50,7 @@ fn writeTestSample(sessions: *ClientSessions, peer: net.IpAddress, board: []cons
         .sequence_nr = 10,
         .request_id = .{ 10, 0 },
         .object_id = zz0_client.demo.datawriter.object_id,
-        .serialized_data = bytes.items,
+        .serialized_data = writer.bytes(),
     }).encodeMessage(&request);
     var response: [128]u8 = undefined;
     const len = try sessions.handleDatagram(peer, request[0..n], &response);

@@ -138,11 +138,10 @@ test "configured provider survives live writes through checked host shutdown" {
         const n = try startup.server.?.sessions.handleDatagram(peer, bytes, &response);
         try t.expectEqual(core.xrce.StatusValue.ok, (try core.xrce.decodeStatusMessage(response[0..n])).result.status);
     }
-    var sample: std.ArrayList(u8) = .empty;
-    defer sample.deinit(t.allocator);
-    var writer = rt.CdrWriter(.xcdr2).init(&sample, t.allocator);
+    var sample: [256]u8 = undefined;
+    var writer = rt.RuntimeWriter.initFixed(&sample, .xcdr2, .little);
     try Sample.serialize(&writer, .{ .counter = 7, .board = try rt.BoundedArray(u8, 16).fromSlice("loader"), .payload = try rt.BoundedArray(u8, 8).fromSlice(&.{1}) });
-    const n = try (core.xrce.WriteData{ .session_id = 0x81, .sequence_nr = 10, .request_id = .{ 10, 0 }, .object_id = client.demo.datawriter.object_id, .serialized_data = sample.items }).encodeMessage(&request);
+    const n = try (core.xrce.WriteData{ .session_id = 0x81, .sequence_nr = 10, .request_id = .{ 10, 0 }, .object_id = client.demo.datawriter.object_id, .serialized_data = writer.bytes() }).encodeMessage(&request);
     const reply_len = try startup.server.?.sessions.handleDatagram(peer, request[0..n], &response);
     try t.expectEqual(core.xrce.StatusValue.ok, (try core.xrce.decodeStatusMessage(response[0..reply_len])).result.status);
     try t.expectEqual(@as(usize, 1), startup.runtime.?.live_clients);
