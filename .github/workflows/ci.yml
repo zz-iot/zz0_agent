@@ -21,15 +21,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: zz0_agent
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: zz-iot/zz0_client
           ref: ${{ inputs.client_ref || '1458d23326f2e93e5190e5506b7f71c02a1441f5' }}
           path: zz0_client
-      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+      - uses: zz-iot/setup-zig@v1
         with:
           version: '0.17.1'
       - name: Core tests without a Pico checkout
@@ -45,15 +45,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: zz0_agent
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: zz-iot/zz0_client
           ref: ${{ inputs.client_ref || '1458d23326f2e93e5190e5506b7f71c02a1441f5' }}
           path: zz0_client
-      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+      - uses: zz-iot/setup-zig@v1
         with:
           version: '0.17.1'
       - name: Independent project libraries and DDS receipt
@@ -62,7 +62,7 @@ jobs:
           zig build test-multi-library -Dmulti-library-logs="$RUNNER_TEMP/multi/debug"
           zig build test-multi-library -Doptimize=ReleaseSafe -Dmulti-library-logs="$RUNNER_TEMP/multi/safe"
           zig build test-multi-library -Dsanitize-thread=true -Dmulti-library-logs="$RUNNER_TEMP/multi/tsan"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: multi-library-logs
@@ -71,20 +71,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: zz0_agent
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: zz-iot/zz0_client
           ref: ${{ inputs.client_ref || '1458d23326f2e93e5190e5506b7f71c02a1441f5' }}
           path: zz0_client
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: zz-iot/zz0-pico-demo
           ref: bd89de0893b8ad85aadf372d4e7e1f5105247ab2
           path: zz0-pico-demo
-      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+      - uses: zz-iot/setup-zig@v1
         with:
           version: '0.17.1'
       - name: CounterStatus and compatibility fixtures
@@ -95,7 +95,7 @@ jobs:
           zig build test-fixtures test-startup -Dsanitize-thread=true
           zig build fixtures -Doptimize=ReleaseSafe
           zig build -Doptimize=ReleaseSafe
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/xrce-peers
           key: xrce-agent-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('zz0_agent/interop/build_peers.py') }}
@@ -105,7 +105,7 @@ jobs:
       - name: Verify independent requests and sample acceptance
         working-directory: zz0_agent
         run: python3 interop/run.py --agent zig-out/bin/zz0_agent_compat --prefix "$RUNNER_TEMP/xrce-peers/install" --logs "$RUNNER_TEMP/interop-logs"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: independent-interop-logs
